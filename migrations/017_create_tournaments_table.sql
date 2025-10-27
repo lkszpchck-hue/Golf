@@ -1,0 +1,23 @@
+CREATE TABLE IF NOT EXISTS tournaments (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  course_name VARCHAR(255) NOT NULL,
+  date DATE NOT NULL,
+  end_date DATE,
+  registration_deadline DATE,
+  course_website VARCHAR(500),
+  format VARCHAR(255) NOT NULL,
+  format_type ENUM('individual', 'scramble', 'best_ball', 'betting_game') DEFAULT 'individual',
+  team_size INT DEFAULT 1,
+  start_time VARCHAR(10),
+  price DECIMAL(10,2) NOT NULL,
+  price_details VARCHAR(255) DEFAULT 'per person',
+  includes_calcutta BOOLEAN DEFAULT FALSE,
+  includes_dinner BOOLEAN DEFAULT FALSE,
+  dinner_details TEXT,
+  max_entries INT DEFAULT 175,
+  teams JSON DEFAULT ('[]'),
+  created_by VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);

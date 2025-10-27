@@ -1,0 +1,3 @@
+@echo off
+echo Starting Golf Backend Server...
+npm run dev
