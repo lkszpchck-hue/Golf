@@ -174,7 +174,11 @@ router.get('/:lat/:lon', async (req, res) => {
 
           if (tempElement) {
             const tempText = tempElement.textContent || '';
+<<<<<<< HEAD
             const tempMatch = tempText.match(/(\d+)°F/);
+=======
+            const tempMatch = tempText.match(/(\d+)°/);
+>>>>>>> ba5305ed37710bc1fe1b63b6cca63dd80b6123e8
             if (tempMatch) {
               temperature = parseInt(tempMatch[1]);
             }

@@ -18,7 +18,11 @@
     "jsdom": "^27.0.1",
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.0.2",
+<<<<<<< HEAD
     "pg": "^8.11.3",
+=======
+    "mysql2": "^3.6.5",
+>>>>>>> ba5305ed37710bc1fe1b63b6cca63dd80b6123e8
     "node-cron": "^3.0.3",
     "node-fetch": "^2.7.0",
     "openai": "^4.104.0",
