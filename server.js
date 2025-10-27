@@ -67,8 +67,8 @@ app.use('/uploads', express.static('uploads'));
 // Legacy and other endpoints
 app.get('/api/courses', async (req, res) => {
   try {
-    const [rows] = await db.execute('SELECT * FROM courses ORDER BY name');
-    res.json(rows);
+    const result = await db.query('SELECT * FROM courses ORDER BY name');
+    res.json(result.rows);
   } catch (error) {
     res.status(500).json({ error: 'Server error' });
   }
@@ -76,8 +76,8 @@ app.get('/api/courses', async (req, res) => {
 
 app.get('/api/equipment', async (req, res) => {
   try {
-    const [rows] = await db.execute('SELECT * FROM equipment ORDER BY category, name');
-    res.json(rows);
+    const result = await db.query('SELECT * FROM equipment ORDER BY category, name');
+    res.json(result.rows);
   } catch (error) {
     res.status(500).json({ error: 'Server error' });
   }
@@ -106,9 +106,9 @@ app.get('/api/user/clubs', (req, res) => {
 // Initialize database tables
 const initDatabase = async () => {
   try {
-    await db.execute(`
+    await db.query(`
       CREATE TABLE IF NOT EXISTS video_analyses (
-        id INT AUTO_INCREMENT PRIMARY KEY,
+        id SERIAL PRIMARY KEY,
         user_email VARCHAR(255) NOT NULL,
         video_url TEXT NOT NULL,
         analysis_type VARCHAR(50) NOT NULL,
@@ -117,10 +117,10 @@ const initDatabase = async () => {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
     `);
-    
-    await db.execute(`
+
+    await db.query(`
       CREATE TABLE IF NOT EXISTS practice_sessions (
-        id INT AUTO_INCREMENT PRIMARY KEY,
+        id SERIAL PRIMARY KEY,
         user_email VARCHAR(255) NOT NULL,
         session_type VARCHAR(100) NOT NULL,
         duration INT NOT NULL,
@@ -130,10 +130,10 @@ const initDatabase = async () => {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
     `);
-    
-    await db.execute(`
+
+    await db.query(`
       CREATE TABLE IF NOT EXISTS user_clubs (
-        id INT AUTO_INCREMENT PRIMARY KEY,
+        id SERIAL PRIMARY KEY,
         user_id INT NOT NULL,
         user_email VARCHAR(255) NOT NULL,
         club_name VARCHAR(100) NOT NULL,
@@ -144,10 +144,10 @@ const initDatabase = async () => {
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
       )
     `);
-    
-    await db.execute(`
+
+    await db.query(`
       CREATE TABLE IF NOT EXISTS putting_tips (
-        id INT AUTO_INCREMENT PRIMARY KEY,
+        id SERIAL PRIMARY KEY,
         title VARCHAR(255) NOT NULL,
         category VARCHAR(50) NOT NULL,
         focus_area VARCHAR(50) NOT NULL,
@@ -157,11 +157,11 @@ const initDatabase = async () => {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
     `);
-    
+
     // Insert sample putting tips if table is empty
-    const [existingTips] = await db.execute('SELECT COUNT(*) as count FROM putting_tips');
-    if (existingTips[0].count === 0) {
-      await db.execute(`
+    const existingTipsResult = await db.query('SELECT COUNT(*) as count FROM putting_tips');
+    if (existingTipsResult.rows[0].count === 0) {
+      await db.query(`
         INSERT INTO putting_tips (title, category, focus_area, content, difficulty, published_date) VALUES
         ('Mastering the 5-Foot Putt', 'technique', 'short_putts', 'The key to short putts is to minimize moving parts. Use your shoulders to rock the putter back and through, keeping your wrists firm. Focus on a smooth, pendulum motion and trust your read.', 'beginner', '2024-01-15'),
         ('Reading Green Slopes', 'course_management', 'green_reading', 'Look at the overall slope of the green from behind your ball. Water flows downhill, so imagine where water would run. Pay attention to the grain of the grass and any subtle breaks.', 'intermediate', '2024-01-20'),
@@ -173,10 +173,10 @@ const initDatabase = async () => {
         ('Pre-Shot Putting Routine', 'mental_game', 'routine', 'Develop a consistent pre-shot routine. Read the putt, take practice strokes, visualize the ball path, and execute. Consistency in routine leads to consistency in results.', 'beginner', '2024-02-20')
       `);
     }
-    
-    await db.execute(`
+
+    await db.query(`
       CREATE TABLE IF NOT EXISTS trip_plans (
-        id INT AUTO_INCREMENT PRIMARY KEY,
+        id SERIAL PRIMARY KEY,
         user_id INT NOT NULL,
         destination VARCHAR(255) NOT NULL,
         start_date DATE NOT NULL,
@@ -191,10 +191,10 @@ const initDatabase = async () => {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
     `);
-    
-    await db.execute(`
+
+    await db.query(`
       CREATE TABLE IF NOT EXISTS course_strategies (
-        id INT AUTO_INCREMENT PRIMARY KEY,
+        id SERIAL PRIMARY KEY,
         user_id INT NOT NULL,
         course_name VARCHAR(255) NOT NULL,
         generated_date DATE NOT NULL,
@@ -208,9 +208,9 @@ const initDatabase = async () => {
       )
     `);
 
-    await db.execute(`
+    await db.query(`
       CREATE TABLE IF NOT EXISTS tournaments (
-        id INT AUTO_INCREMENT PRIMARY KEY,
+        id SERIAL PRIMARY KEY,
         name VARCHAR(255) NOT NULL,
         course_name VARCHAR(255) NOT NULL,
         date DATE NOT NULL,
@@ -218,7 +218,7 @@ const initDatabase = async () => {
         registration_deadline DATE,
         course_website VARCHAR(500),
         format VARCHAR(255) NOT NULL,
-        format_type ENUM('individual', 'scramble', 'best_ball', 'betting_game') DEFAULT 'individual',
+        format_type VARCHAR(50) DEFAULT 'individual',
         team_size INT DEFAULT 1,
         start_time VARCHAR(10),
         price DECIMAL(10,2) NOT NULL,
@@ -227,16 +227,16 @@ const initDatabase = async () => {
         includes_dinner BOOLEAN DEFAULT FALSE,
         dinner_details TEXT,
         max_entries INT DEFAULT 175,
-        teams JSON DEFAULT ('[]'),
+        teams JSON DEFAULT '[]'::json,
         created_by VARCHAR(255) NOT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
     `);
 
-    await db.execute(`
+    await db.query(`
       CREATE TABLE IF NOT EXISTS tee_times (
-        id INT AUTO_INCREMENT PRIMARY KEY,
+        id SERIAL PRIMARY KEY,
         course_name VARCHAR(255) NOT NULL,
         date DATE NOT NULL,
         time VARCHAR(20) NOT NULL,
@@ -244,17 +244,17 @@ const initDatabase = async () => {
         price DECIMAL(8,2) NOT NULL,
         course_phone VARCHAR(20),
         booking_url VARCHAR(500),
-        availability ENUM('available', 'limited', 'waitlist', 'unavailable') DEFAULT 'available',
+        availability VARCHAR(20) DEFAULT 'available',
         weather_forecast TEXT,
         course_conditions TEXT,
         deal_type VARCHAR(50) DEFAULT 'Regular',
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
     `);
-    
+
     // Add role column to users table if it doesn't exist
     try {
-      await db.execute('ALTER TABLE users ADD COLUMN role VARCHAR(20) DEFAULT "user"');
+      await db.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(20) DEFAULT \'user\'');
     } catch (error) {
       // Column already exists, ignore error
     }
