@@ -5,28 +5,28 @@ import db from '../database.js';
 export const register = async (req, res) => {
   try {
     const { email, password, name, handicap } = req.body;
-    
-    const [existing] = await db.execute('SELECT id FROM users WHERE email = ?', [email]);
-    if (existing.length > 0) {
+
+    const existing = await db.query('SELECT id FROM users WHERE email = $1', [email]);
+    if (existing.rows.length > 0) {
       return res.status(400).json({ error: 'User already exists' });
     }
-    
+
     const hashedPassword = await bcrypt.hash(password, 10);
-    const [result] = await db.execute(
-      'INSERT INTO users (email, password, name, handicap) VALUES (?, ?, ?, ?)',
+    const result = await db.query(
+      'INSERT INTO users (email, password, name, handicap) VALUES ($1, $2, $3, $4) RETURNING id',
       [email, hashedPassword, name, handicap || 0]
     );
-    
-    const token = jwt.sign({ userId: result.insertId }, process.env.JWT_SECRET, { expiresIn: '24h' });
-    
-    res.json({ 
-      token, 
-      user: { 
-        id: result.insertId, 
-        email, 
-        name, 
-        handicap: handicap || 0 
-      } 
+
+    const token = jwt.sign({ userId: result.rows[0].id }, process.env.JWT_SECRET, { expiresIn: '24h' });
+
+    res.json({
+      token,
+      user: {
+        id: result.rows[0].id,
+        email,
+        name,
+        handicap: handicap || 0
+      }
     });
   } catch (error) {
     res.status(500).json({ error: 'Server error' });
@@ -36,22 +36,22 @@ export const register = async (req, res) => {
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
-    
-    const [rows] = await db.execute('SELECT * FROM users WHERE email = ?', [email]);
-    const user = rows[0];
-    
+
+    const result = await db.query('SELECT * FROM users WHERE email = $1', [email]);
+    const user = result.rows[0];
+
     if (!user) {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
-    
+
     const isValid = await bcrypt.compare(password, user.password);
     if (!isValid) {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
-    
+
     const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET, { expiresIn: '24h' });
     const { password: _, ...userWithoutPassword } = user;
-    
+
     res.json({ token, user: userWithoutPassword });
   } catch (error) {
     res.status(500).json({ error: 'Server error' });
@@ -70,10 +70,10 @@ export const me = async (req, res) => {
         role: 'admin'
       });
     }
-    
-    const [rows] = await db.execute('SELECT id, email, name, handicap, role FROM users WHERE id = ?', [req.userId]);
-    const user = rows[0];
-    
+
+    const result = await db.query('SELECT id, email, name, handicap, role FROM users WHERE id = $1', [req.userId]);
+    const user = result.rows[0];
+
     if (!user) {
       // Fallback to demo user
       return res.json({
@@ -84,7 +84,7 @@ export const me = async (req, res) => {
         role: 'admin'
       });
     }
-    
+
     res.json(user);
   } catch (error) {
     // Return demo user on error

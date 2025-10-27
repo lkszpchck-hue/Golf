@@ -160,7 +160,7 @@ const initDatabase = async () => {
 
     // Insert sample putting tips if table is empty
     const existingTipsResult = await db.query('SELECT COUNT(*) as count FROM putting_tips');
-    if (existingTipsResult.rows[0].count === 0) {
+    if (parseInt(existingTipsResult.rows[0].count) === 0) {
       await db.query(`
         INSERT INTO putting_tips (title, category, focus_area, content, difficulty, published_date) VALUES
         ('Mastering the 5-Foot Putt', 'technique', 'short_putts', 'The key to short putts is to minimize moving parts. Use your shoulders to rock the putter back and through, keeping your wrists firm. Focus on a smooth, pendulum motion and trust your read.', 'beginner', '2024-01-15'),
